@@ -16,7 +16,7 @@ from ErisPulse.Core import BaseAdapter
 from ErisPulse.Core.Bases import BaseConfig, BaseI18n, I18nKey
 from ErisPulse.runtime.tasks import spawn_background
 
-__version__ = "1.2.2"
+__version__ = "1.2.3"
 
 # get_supported_actions 返回的动作名列表
 SUPPORTED_ACTIONS = [
@@ -68,6 +68,11 @@ class TerminalAdapter(BaseAdapter):
 
     @dataclass
     class ConfigClass(BaseConfig):
+        """终端全局配置
+
+        全部配置键与默认值为已发布契约，不得改名或改语义。
+        """
+
         bot_id: str = field(
             default="terminal_bot",
             metadata={
