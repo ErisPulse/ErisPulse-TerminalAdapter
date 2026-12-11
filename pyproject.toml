@@ -1,6 +1,6 @@
 [project]
 name = "ErisPulse-TerminalAdapter"
-version = "1.2.5"
+version = "1.2.6"
 description = "ErisPulse TerminalAdapter - 终端适配器"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -8,9 +8,10 @@ license = { file = "LICENSE" }
 authors = [ { name = "ErisDev" } ]
 keywords = ["erispulse", "adapter", "terminal", "cli", "debug"]
 
-dependencies = [
-    "ErisPulse>=2.7.0",
-]
+dependencies = []
+
+[tool.erispulse]
+min_sdk = "2.7.1"
 
 [project.urls]
 "homepage" = "https://github.com/ErisPulse/ErisPulse-TerminalAdapter"

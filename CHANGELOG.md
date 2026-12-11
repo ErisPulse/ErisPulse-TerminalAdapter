@@ -1,5 +1,9 @@
 # 更新日志
 
+## [1.2.6] - 2026/12/11
+
+- 框架改为软依赖：`dependencies` 不再声明 ErisPulse，pip 安装不再拉取框架；运行时检测版本，最低支持 2.7.1（`[tool.erispulse].min_sdk`）。
+
 ## [1.2.5] - 2026/12/11
 
 - platform-features.md 动作表与实现对齐：`get_supported_actions` 声明口径明确为 9 个支持动作（10002 动作不列入），补齐参数必填条件列与显式 10002 动作说明。

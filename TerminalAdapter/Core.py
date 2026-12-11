@@ -17,7 +17,7 @@ from ErisPulse.Core import BaseAdapter
 from ErisPulse.Core.Bases import BaseConfig, BaseI18n, I18nKey
 from ErisPulse.runtime.tasks import spawn_background
 
-__version__ = "1.2.5"
+__version__ = "1.2.6"
 
 # get_supported_actions 返回的动作名列表
 SUPPORTED_ACTIONS = [
