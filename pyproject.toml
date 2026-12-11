@@ -1,6 +1,6 @@
 [project]
 name = "ErisPulse-TerminalAdapter"
-version = "1.2.4"
+version = "1.2.5"
 description = "ErisPulse TerminalAdapter - 终端适配器"
 readme = "README.md"
 requires-python = ">=3.10"
