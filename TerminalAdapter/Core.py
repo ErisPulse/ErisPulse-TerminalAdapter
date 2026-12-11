@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import sys
 import time
 import uuid
@@ -16,7 +17,7 @@ from ErisPulse.Core import BaseAdapter
 from ErisPulse.Core.Bases import BaseConfig, BaseI18n, I18nKey
 from ErisPulse.runtime.tasks import spawn_background
 
-__version__ = "1.2.3"
+__version__ = "1.2.4"
 
 # get_supported_actions 返回的动作名列表
 SUPPORTED_ACTIONS = [
@@ -65,6 +66,10 @@ class TerminalAdapter(BaseAdapter):
     """终端适配器：命令行即聊天会话，用于本地开发调试。"""
 
     _platform = "terminal"
+
+    # ==================== 行为参数（集中定义） ====================
+    # stdin 读取失败后的重试间隔（秒）：_read_loop 异常退避
+    STDIN_RETRY_DELAY = 0.5
 
     @dataclass
     class ConfigClass(BaseConfig):
@@ -200,7 +205,9 @@ class TerminalAdapter(BaseAdapter):
             from importlib.metadata import version as _pkg_version
 
             raw = _pkg_version("ErisPulse")
-        except Exception:
+        except Exception as e:
+            # 框架版本不可读时跳过检测，不阻断加载
+            self._get_logger().debug(f"框架版本检测跳过(版本不可读): {e}")
             return
         try:
             if self._parse_version(raw) < MIN_FRAMEWORK_VERSION:
@@ -209,8 +216,9 @@ class TerminalAdapter(BaseAdapter):
                     f"{'.'.join(map(str, MIN_FRAMEWORK_VERSION))}，"
                     "部分功能可能不可用，建议升级框架"
                 )
-        except Exception:
-            pass
+        except Exception as e:
+            # 版本号解析失败跳过比较，不阻断加载
+            self._get_logger().debug(f"框架版本检测跳过(解析失败): {raw!r}: {e}")
 
     async def start(self) -> None:
         """启动适配器：上线 Bot、打印欢迎语、启动 stdin 读取循环"""
@@ -224,7 +232,9 @@ class TerminalAdapter(BaseAdapter):
             from ErisPulse import i18n
 
             say = i18n.t
-        except Exception:
+        except Exception as e:
+            # i18n 不可用时回落键名/默认文本（软降级）
+            self._get_logger().debug(f"i18n 不可用(回落默认文本): {e}")
 
             def say(key, default=None):
                 return default or key
@@ -245,16 +255,21 @@ class TerminalAdapter(BaseAdapter):
             self._read_task.cancel()
             try:
                 await self._read_task
-            except (asyncio.CancelledError, Exception):
-                pass
+            except asyncio.CancelledError:
+                # 读取任务按预期取消，属正常清理路径
+                self.logger.debug("stdin 读取任务已取消")
+            except Exception as e:
+                # 关闭期读取任务收尾异常属 best-effort 清理，不阻塞下线
+                self.logger.debug(f"stdin 读取任务收尾异常(忽略): {e}")
 
         cfg = self.cfg
         try:
             from ErisPulse import i18n
 
             self._output_raw(i18n.t("TerminalAdapter.goodbye"))
-        except Exception:
-            pass
+        except Exception as e:
+            # 告别语输出失败不阻塞下线（best-effort）
+            self.logger.debug(f"告别语输出失败(忽略): {e}")
 
         await self.emit_meta("disconnect", cfg.bot_id)
         self.logger.info("TerminalAdapter 已关闭")
@@ -323,10 +338,12 @@ class TerminalAdapter(BaseAdapter):
                     self._output_raw(f"< {text}")
                 await self._handle_input(text)
             except asyncio.CancelledError:
+                # 关闭时读取任务被取消，退出循环
+                self.logger.debug("stdin 读取循环收到取消信号，退出")
                 break
             except Exception as e:
                 self.logger.warning(f"读取 stdin 失败: {e}")
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(self.STDIN_RETRY_DELAY)
 
     async def _handle_input(self, text: str) -> None:
         """把一行文本构造为 OB12 message 事件并 emit"""
@@ -405,12 +422,13 @@ class TerminalAdapter(BaseAdapter):
 
     @staticmethod
     def _write_raw(s: str) -> None:
-        """底层写 stdout"""
+        """底层写 stdout；stdout 不可写（已关闭/重定向失效）时 debug 留痕"""
         try:
             sys.stdout.write(s)
             sys.stdout.flush()
-        except Exception:
-            pass
+        except Exception as e:
+            # stdout 不可写时丢弃本次输出（软降级），不打印输出内容本身
+            logging.getLogger(__name__).debug(f"stdout 写入失败(丢弃输出): {e}")
 
 
 __all__ = ["TerminalAdapter"]
