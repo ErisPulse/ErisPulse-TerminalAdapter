@@ -65,6 +65,8 @@ MIN_FRAMEWORK_VERSION = (2, 7, 1)
 class TerminalAdapter(BaseAdapter):
     """终端适配器：命令行即聊天会话，用于本地开发调试。"""
 
+    min_sdk_version = "2.7.1"
+
     _platform = "terminal"
 
     # ==================== 行为参数（集中定义） ====================

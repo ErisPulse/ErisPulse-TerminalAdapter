@@ -2,7 +2,7 @@
 
 ## [1.2.6] - 2026/12/11
 
-- 框架改为软依赖：`dependencies` 不再声明 ErisPulse，pip 安装不再拉取框架；运行时检测版本，最低支持 2.7.1（`[tool.erispulse].min_sdk`）。
+- 框架改为软依赖：`dependencies` 不再声明 ErisPulse，pip 安装不再拉取框架；最低支持 2.7.1，以类属性 `min_sdk_version` 声明（低于该版本加载期报错并跳过本适配器），`[tool.erispulse].min_sdk` 为市场侧镜像。
 
 ## [1.2.5] - 2026/12/11
 
